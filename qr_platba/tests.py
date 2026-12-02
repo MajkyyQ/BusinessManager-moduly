@@ -60,9 +60,16 @@ class ModulQrPlatbaTest(TestCase):
     def test_qr_v_okne_vydat_zakaznikovi(self):
         from core import moduly
         if "platba_na_miste" not in moduly.Modul.__dataclass_fields__: self.skipTest("starší aplikace bez místa pro rozšíření platba_na_miste")
+        self.client.force_login(uzivatel("kancl", "Administrativa"))  # platbu na místě zapisuje jen oprávnění „Faktury a platby“
         r = self.client.get(reverse("plocha", args=[self.z.pk]))
         self.assertContains(r, 'id="bm-pl-obr"'); self.assertContains(r, self.qr)
         self.assertContains(r, "▦ QR platba"); self.assertContains(r, reverse("modul_qr_platba:zobrazit", args=[self.z.pk]))
+
+    def test_technik_qr_v_okne_vydat_nevidi(self):
+        """Technik bez oprávnění „Faktury a platby“ platbu nezapisuje, proto v okně Vydat QR obrázek není. Samostatná stránka QR platby mu zůstává."""
+        r = self.client.get(reverse("plocha", args=[self.z.pk]))
+        self.assertNotContains(r, 'id="bm-pl-obr"'); self.assertNotContains(r, 'name="castka"')
+        self.assertContains(r, "▦ QR platba")
 
     def test_po_zaplaceni_se_tlacitko_neukaze(self):
         from core.models import Platba
